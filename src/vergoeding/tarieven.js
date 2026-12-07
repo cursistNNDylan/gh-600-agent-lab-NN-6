@@ -7,6 +7,8 @@ export const CATEGORIEEN = ['kilometers', 'ov', 'maaltijd', 'hotel', 'opleiding'
 export const KM_TARIEF = 0.23;
 export const MAX_KM_PER_DECLARATIE = 150;
 
+export const GOEDKEURING_MANAGER_BOVEN = 250;
+
 // Maximaal uit te keren bedrag per declaratie, per categorie. null = geen maximum.
 export const MAXIMUM_PER_CATEGORIE = {
   ov: null,
