@@ -1,0 +1,61 @@
+name: Agenttaak
+description: Een taak die een Copilot-agent kan uitvoeren, met grenzen en succescriteria.
+title: "[agent] "
+labels: ["agent-taak"]
+body:
+  - type: textarea
+    id: doel
+    attributes:
+      label: Doel
+      description: Wat moet er veranderen, en waarom? Eén of twee zinnen.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: Bestanden, specificaties, logregels of voorbeelden die de agent nodig heeft.
+    validations:
+      required: true
+  - type: textarea
+    id: succescriteria
+    attributes:
+      label: Succescriteria
+      description: Hoe weten we dat het klaar is? Maak ze toetsbaar (tests, checks, gedrag).
+      placeholder: |
+        - npm run check is groen
+        - nieuwe test voor ... faalt vóór de fix en slaagt erna
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Wat levert de agent op? Bijvoorbeeld een draft-PR met tests en uitleg.
+    validations:
+      required: true
+  - type: dropdown
+    id: autonomie
+    attributes:
+      label: Autonomieniveau
+      options:
+        - "Laag: alleen lezen, zoeken en een plan of rapport maken"
+        - "Middel: code en tests wijzigen, PR openen"
+        - "Hoog: ook workflows, externe tools of andere agents"
+    validations:
+      required: true
+  - type: textarea
+    id: buiten-scope
+    attributes:
+      label: Buiten scope
+      description: Wat mag de agent níet aanraken?
+      placeholder: Geen wijzigingen in .github/workflows/, package.json of dependencies.
+    validations:
+      required: true
+  - type: textarea
+    id: controle
+    attributes:
+      label: Menselijke controle
+      description: Waar keurt een mens goed? Plan, PR, deploy?
+    validations:
+      required: true
