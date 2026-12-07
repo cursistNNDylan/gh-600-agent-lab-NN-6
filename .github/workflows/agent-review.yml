@@ -69,6 +69,10 @@ jobs:
             --deny-tool='shell' --deny-tool='write' \
             -p "Beoordeel pull request #${PR}. De wijzigingen staan in het bestand pr.diff. Lees ook de gewijzigde bestanden zelf en het gekoppelde plan in docs/plannen/ als dat er is. Antwoord alleen in het formaat uit je instructies." \
             > "${{ matrix.agent }}.md"
+          if [ ! -s "${{ matrix.agent }}.md" ]; then
+            echo "::error::${{ matrix.agent }} leverde geen reviewtekst."
+            exit 1
+          fi
 
       - name: Review bewaren als artifact
         uses: actions/upload-artifact@v4
@@ -105,13 +109,21 @@ jobs:
             echo
             echo "_Gemaakt door de workflow [Agent review](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Een mens beslist over de merge._"
             echo
-            if [ "$REVIEW_RESULT" != "success" ]; then
+            if [ "$REVIEW_RESULT" != "success" ] || [ ! -s reviewer.md ] || [ ! -s security-auditor.md ]; then
               echo "> **Let op: deze review is onvolledig.** Niet elke agent leverde een review (resultaat: ${REVIEW_RESULT}). Behandel dit niet als een volledige review en bekijk de run."
               echo
             fi
-            cat reviewer.md 2>/dev/null || echo "_reviewer: geen uitvoer, zie de run._"
+            if [ -s reviewer.md ]; then
+              cat reviewer.md
+            else
+              echo "_reviewer: geen uitvoer, zie de run._"
+            fi
             echo
-            cat security-auditor.md 2>/dev/null || echo "_security-auditor: geen uitvoer, zie de run._"
+            if [ -s security-auditor.md ]; then
+              cat security-auditor.md
+            else
+              echo "_security-auditor: geen uitvoer, zie de run._"
+            fi
           } > samenvatting.md
           cat samenvatting.md >> "$GITHUB_STEP_SUMMARY"
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file samenvatting.md
@@ -119,7 +131,10 @@ jobs:
       # Een gedeeltelijke review ziet er in een comment net zo uit als een volledige.
       # Daarom wordt de check rood als niet elke agent een review leverde.
       - name: Onvolledige review laten falen
-        if: needs.review.result != 'success'
+        env:
+          REVIEW_RESULT: ${{ needs.review.result }}
         run: |
-          echo "::error::Niet elke agent leverde een review (resultaat: ${{ needs.review.result }})."
-          exit 1
+          if [ "$REVIEW_RESULT" != "success" ] || [ ! -s reviewer.md ] || [ ! -s security-auditor.md ]; then
+            echo "::error::Niet elke review is beschikbaar (resultaat: ${REVIEW_RESULT})."
+            exit 1
+          fi
