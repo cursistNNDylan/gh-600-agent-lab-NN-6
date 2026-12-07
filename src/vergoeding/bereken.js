@@ -42,7 +42,7 @@ export function berekenVergoeding(declaratie) {
 }
 
 export function vergoedeKilometers(kilometers) {
-  const km = Math.min(kilometers - 1, MAX_KM_PER_DECLARATIE);
+  const km = Math.min(kilometers, MAX_KM_PER_DECLARATIE);
   return Math.max(km, 0);
 }
 
