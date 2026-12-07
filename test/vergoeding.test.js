@@ -30,6 +30,63 @@ test('maaltijd boven het maximum wordt afgetopt, ov niet', () => {
   assert.equal(berekenVergoeding({ categorie: 'ov', bedrag: 45 }).uitTeKeren, 45);
 });
 
+for (const { naam, declaratie, uitTeKeren, opbouw } of [
+  {
+    naam: 'ov op de grens',
+    declaratie: { categorie: 'ov', bedrag: '250,00' },
+    uitTeKeren: 250,
+    opbouw: { categorie: 'ov', ingediend: 250, maximum: null, afgetopt: false, goedkeuring: 'teamleider' },
+  },
+  {
+    naam: 'ov boven de grens',
+    declaratie: { categorie: 'ov', bedrag: '250,01' },
+    uitTeKeren: 250.01,
+    opbouw: { categorie: 'ov', ingediend: 250.01, maximum: null, afgetopt: false, goedkeuring: 'manager' },
+  },
+  {
+    naam: 'hotel boven het maximum',
+    declaratie: { categorie: 'hotel', bedrag: 300 },
+    uitTeKeren: 250,
+    opbouw: { categorie: 'hotel', ingediend: 300, maximum: 250, afgetopt: true, goedkeuring: 'teamleider' },
+  },
+  {
+    naam: 'opleiding boven de grens',
+    declaratie: { categorie: 'opleiding', bedrag: 300 },
+    uitTeKeren: 300,
+    opbouw: { categorie: 'opleiding', ingediend: 300, maximum: 2500, afgetopt: false, goedkeuring: 'manager' },
+  },
+  {
+    naam: 'afronding naar de grens',
+    declaratie: { categorie: 'ov', bedrag: 250.004 },
+    uitTeKeren: 250,
+    opbouw: { categorie: 'ov', ingediend: 250.004, maximum: null, afgetopt: true, goedkeuring: 'teamleider' },
+  },
+  {
+    naam: 'afronding boven de grens',
+    declaratie: { categorie: 'ov', bedrag: 250.006 },
+    uitTeKeren: 250.01,
+    opbouw: { categorie: 'ov', ingediend: 250.006, maximum: null, afgetopt: false, goedkeuring: 'manager' },
+  },
+  ...[1, 151, 200].map((kilometers) => ({
+    naam: `${kilometers} kilometer`,
+    declaratie: { categorie: 'kilometers', kilometers },
+    uitTeKeren: kilometers === 1 ? 0 : 34.5,
+    opbouw: {
+      categorie: 'kilometers',
+      kilometers,
+      vergoedeKilometers: kilometers === 1 ? 0 : 150,
+      tarief: 0.23,
+      goedkeuring: 'teamleider',
+    },
+  })),
+]) {
+  test(`goedkeuring voor ${naam}`, () => {
+    const resultaat = berekenVergoeding(declaratie);
+    assert.equal(resultaat.uitTeKeren, uitTeKeren);
+    assert.deepEqual(resultaat.opbouw, opbouw);
+  });
+}
+
 test('onbekende categorie wordt geweigerd', () => {
   assert.throws(() => berekenVergoeding({ categorie: 'cadeau', bedrag: 20 }), VergoedingFout);
 });

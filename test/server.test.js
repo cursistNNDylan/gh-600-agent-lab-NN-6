@@ -24,6 +24,25 @@ test('POST /vergoeding met ongeldige invoer geeft 400', async () => {
   assert.equal(res.status, 400);
 });
 
+for (const { declaratie, uitTeKeren, opbouw } of [
+  {
+    declaratie: { categorie: 'hotel', bedrag: 300 },
+    uitTeKeren: 250,
+    opbouw: { categorie: 'hotel', ingediend: 300, maximum: 250, afgetopt: true, goedkeuring: 'teamleider' },
+  },
+  {
+    declaratie: { categorie: 'kilometers', kilometers: 200 },
+    uitTeKeren: 34.5,
+    opbouw: { categorie: 'kilometers', kilometers: 200, vergoedeKilometers: 150, tarief: 0.23, goedkeuring: 'teamleider' },
+  },
+]) {
+  test(`POST /vergoeding geeft goedkeuring voor ${declaratie.categorie}`, async () => {
+    const res = await fetch(`${basis}/vergoeding`, { method: 'POST', body: JSON.stringify(declaratie) });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { uitTeKeren, opbouw });
+  });
+}
+
 test('onbekende route geeft 404', async () => {
   const res = await fetch(`${basis}/bestaat-niet`);
   assert.equal(res.status, 404);
