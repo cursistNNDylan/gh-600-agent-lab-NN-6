@@ -26,8 +26,6 @@ export class DeclaratieFout extends Error {
 export function registreerDeclaratie(declaratie) {
   valideer(declaratie);
 
-  console.log('Nieuwe declaratie ontvangen', JSON.stringify(declaratie));
-
   const declaratieId = `DC-${++volgnummer}`;
   const status = !declaratie.bon && declaratie.bedrag > BON_VERPLICHT_BOVEN ? 'bon-nodig' : 'ingediend';
   declaraties.set(declaratieId, {
@@ -37,6 +35,7 @@ export function registreerDeclaratie(declaratie) {
     ontvangenOp: new Date().toISOString(),
   });
 
+  console.log('Declaratie geregistreerd', JSON.stringify({ personeelsnummer: declaratie.personeelsnummer, declaratieId, status }));
   return { declaratieId, status };
 }
 
@@ -57,7 +56,7 @@ function valideer(declaratie) {
     throw new DeclaratieFout('Personeelsnummer heeft niet het formaat P-123456.');
   }
   if (!/^NL\d{2}[A-Z]{4}\d{10}$/.test(declaratie.iban ?? '')) {
-    throw new DeclaratieFout('IBAN heeft niet het formaat NL91ABNA0417164300.');
+    throw new DeclaratieFout('IBAN heeft niet het juiste formaat: NL, 2 cijfers, 4 letters en 10 cijfers, zonder spaties.');
   }
   if (typeof declaratie.omschrijving !== 'string' || declaratie.omschrijving.trim().length < 10) {
     throw new DeclaratieFout('Omschrijving moet minimaal 10 tekens zijn.');

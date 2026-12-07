@@ -35,3 +35,25 @@ test('ongeldig personeelsnummer wordt geweigerd', () => {
 test('te korte omschrijving wordt geweigerd', () => {
   assert.throws(() => registreerDeclaratie({ ...declaratie, omschrijving: 'lunch' }), DeclaratieFout);
 });
+
+test('registratie logt alleen personeelsnummer, declaratieId en status', (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  const { declaratieId, status } = registreerDeclaratie(declaratie);
+  const logtekst = log.mock.calls.map((call) => call.arguments.map(String).join(' ')).join('\n');
+  assert.equal(logtekst.includes(declaratie.iban), false, 'de log bevat het IBAN');
+  assert.deepEqual(log.mock.calls.map((call) => call.arguments), [
+    ['Declaratie geregistreerd', JSON.stringify({ personeelsnummer: declaratie.personeelsnummer, declaratieId, status })],
+  ]);
+});
+
+test('foutmelding bij een ongeldig IBAN noemt geen rekeningnummer', () => {
+  let melding = '';
+  try {
+    registreerDeclaratie({ ...declaratie, iban: 'ONGELDIG' });
+  } catch (err) {
+    assert.ok(err instanceof DeclaratieFout);
+    melding = err.message;
+  }
+  assert.match(melding, /IBAN/);
+  assert.equal(/[A-Z]{2}\d{2}[A-Z0-9]{8,}/.test(melding), false, 'de foutmelding bevat een rekeningnummer');
+});

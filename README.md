@@ -45,11 +45,27 @@ Issue (user story)
 |---|---|
 | `src/vergoeding/` | Uit te keren bedrag per declaratie: kilometervergoeding, maximum per categorie, bedragen inlezen |
 | `src/declaraties/` | Declaraties indienen |
-| `src/server.js` | Kleine HTTP-API: `GET /health`, `POST /vergoeding`, `POST /declaraties` |
+| `src/server.js` | Kleine HTTP-API: `GET /health`, `POST /vergoeding`, `GET /vergoeding/regels`, `POST /declaraties`, `GET /declaraties/regels` |
 | `test/` | Unit- en API-tests met `node:test` |
 | `docs/user-stories/` | De oefenissues |
 
 > In de code zitten bewust een paar fouten. Ze zijn het werk voor je agents. Niet vooraf repareren!
+
+## Lokale frontend
+
+Start met `npm start` en open **http://127.0.0.1:3000**. De server luistert alleen op de lokale loopback-interface. Met de omgevingsvariabele `PORT` kun je een andere poort kiezen.
+
+De frontend gebruikt de compacte portaalindeling en lokale Interpolis-stijlen van VerzuimOfferte als ontwerpreferentie: een witte en lichtgrijze basis, een kleine oranje app-titel, blauwe details, grijze bediening en een smalle vergoedingssamenvatting naast het formulier. Kleine oranje tekst gebruikt een donkerdere tint voor voldoende contrast; op mobiel staan formulier en samenvatting onder elkaar. De code is nieuw geschreven; bedrijfslogo's, fonts en bestanden uit die repo zijn niet overgenomen.
+
+- Bereken vergoedingen voor kilometers, ov, maaltijd, hotel en opleiding via de bestaande `POST /vergoeding`-API.
+- Dien een declaratie in via `POST /declaraties`. Het formulier laat eerst de vergoeding controleren door de server en verstuurt daarna precies dat bedrag. Vanuit een berekening kun je met **Declareer dit bedrag** direct verder.
+- Bekijk de centrale tarieven, maxima en de bongrens via `GET /vergoeding/regels` en `GET /declaraties/regels`; de frontend rekent niets zelf.
+- Vul bedragen in als `1234,50` of `1234.50`, zonder duizendtalscheiding. De frontend verstuurt een getal.
+- De tab **Ingediend** toont de declaraties uit deze sessie, alleen in het geheugen van de pagina. Na herladen is die lijst leeg. Het IBAN wordt alleen meegestuurd bij het indienen, daarna leeggemaakt en nergens getoond of opgeslagen.
+- Geen localStorage, cookies, analytics of externe diensten.
+- Alle HTML, CSS en JavaScript staan in [public/](public/). Er zijn geen frontend-packages of buildstappen nodig.
+
+De UI toont de uitkomst van de huidige backend; dit is geen productieomgeving voor uitbetalingen. De server bewaart declaraties alleen in het geheugen, houdt nog geen dubbele declaraties tegen en rekent het bedrag niet zelf na. Goedkeuren en uitbetalen zitten niet in deze oefenapp. Zie [docs/plannen/12-plan.md](docs/plannen/12-plan.md) voor de keuzes en wat buiten scope bleef. `npm run check` controleert ook de frontend-routes, tariefrespons en afscherming van andere bestanden.
 
 ## Frontend-design-skill
 

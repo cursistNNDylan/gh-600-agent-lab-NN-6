@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Bereken lokaal de vergoeding voor je onkosten en dien een oefendeclaratie in bij Veilig Verzekerd.">
+    <title>Declaratiedesk | Veilig Verzekerd</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23000099'/%3E%3Cpath d='m16 31 11 12 22-25' fill='none' stroke='%23fd6400' stroke-width='7'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#inhoud">Ga naar de inhoud</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="app-title" href="/" aria-label="Declaratiedesk, startpagina">Declaratiedesk</a>
+        <div class="environment">
+          <span class="environment-title">Lokale oefenomgeving</span>
+          <span class="connection"><span id="api-dot" class="status-dot" aria-hidden="true"></span><span id="api-status">Verbinding controleren</span></span>
+        </div>
+        <a class="brand" href="/" aria-label="Veilig Verzekerd, startpagina">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M16 3 27 7v9c0 6-7 11-11 13C12 27 5 22 5 16V7Z"/><path class="brand-check" d="m10 15 4 4 8-9"/></svg>
+          </span>
+          <strong>Veilig Verzekerd</strong>
+        </a>
+      </div>
+      <div class="shell">
+        <div class="tabs" role="tablist" aria-label="Declaratiedesk">
+          <button type="button" id="berekenen-tab" role="tab" aria-selected="true" aria-controls="berekenen-panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 3h2m4 0h2"/></svg>
+            Vergoeding berekenen
+          </button>
+          <button type="button" id="indienen-tab" role="tab" aria-selected="false" aria-controls="indienen-panel" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6ZM14 3v5h5M12.5 18v-7m-3 3 3-3 3 3"/></svg>
+            Declaratie indienen
+          </button>
+          <button type="button" id="ingediend-tab" role="tab" aria-selected="false" aria-controls="ingediend-panel" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5m-4 7 1.5 1.5 2.5-2.5m-4 7 1.5 1.5 2.5-2.5"/></svg>
+            Ingediend <span id="ingediend-aantal" class="tab-count">0</span>
+          </button>
+          <button type="button" id="regels-tab" role="tab" aria-selected="false" aria-controls="regels-panel" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6ZM14 3v5h5M9 12h7m-7 4h7"/></svg>
+            Vergoedingsregels
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="inhoud" class="shell workspace">
+      <noscript><p class="notice notice-error">Schakel JavaScript in om de Declaratiedesk te gebruiken.</p></noscript>
+      <div id="service-error" class="notice notice-error service-error" role="alert" hidden>
+        <p>De regels voor vergoedingen en declaraties konden niet worden geladen. Controleer of de lokale server draait en probeer opnieuw.</p>
+        <button id="opnieuw-laden" class="button button-secondary" type="button">Opnieuw proberen</button>
+      </div>
+
+      <section id="berekenen-panel" role="tabpanel" aria-labelledby="berekenen-tab" tabindex="0">
+        <div class="page-heading">
+          <h1>Vergoeding berekenen</h1>
+          <p>Vul je kosten in om te zien wat je vergoed krijgt.</p>
+        </div>
+
+        <div class="calculation-layout">
+          <section class="form-sheet" aria-labelledby="formulier-titel">
+            <div class="sheet-heading">
+              <h2 id="formulier-titel">De kosten</h2>
+            </div>
+            <form id="vergoeding-form" novalidate autocomplete="off">
+              <fieldset id="invoer" disabled>
+                <legend class="sr-only">Gegevens voor je vergoeding</legend>
+                <div class="field-row">
+                  <label for="categorie">Kostensoort</label>
+                  <div class="field-body">
+                    <select id="categorie" name="categorie" aria-describedby="categorie-help categorie-error">
+                      <option value="">Categorieën laden...</option>
+                    </select>
+                    <p id="categorie-help" class="field-help">De regels worden opgehaald uit de lokale app.</p>
+                    <p id="categorie-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+                <div id="kilometers-rij" class="field-row">
+                  <label for="kilometers">Gereden afstand</label>
+                  <div class="field-body">
+                    <div class="input-wrap">
+                      <input id="kilometers" name="kilometers" type="number" min="1" step="1" inputmode="numeric" placeholder="Bijvoorbeeld 40" required aria-describedby="kilometers-help kilometers-error">
+                      <span class="input-unit" aria-hidden="true">km</span>
+                    </div>
+                    <p id="kilometers-help" class="field-help">Vul het totale aantal hele kilometers in.</p>
+                    <p id="kilometers-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+                <div id="bedrag-rij" class="field-row" hidden>
+                  <label for="bedrag">Betaald bedrag</label>
+                  <div class="field-body">
+                    <div class="input-wrap">
+                      <span class="input-prefix" aria-hidden="true">€</span>
+                      <input id="bedrag" name="bedrag" type="text" inputmode="decimal" placeholder="Bijvoorbeeld 1234,50" disabled aria-describedby="bedrag-help bedrag-error">
+                    </div>
+                    <p id="bedrag-help" class="field-help">Gebruik maximaal twee decimalen, zonder duizendtalscheiding.</p>
+                    <p id="bedrag-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+              </fieldset>
+              <p id="formulier-error" class="notice notice-error form-error" role="alert" hidden></p>
+            </form>
+          </section>
+
+          <aside id="samenvatting" class="receipt" aria-labelledby="samenvatting-titel" aria-busy="false">
+            <div class="receipt-heading"><h2 id="samenvatting-titel">Jouw vergoeding</h2><span id="receipt-state" class="receipt-state">Nog niet berekend</span></div>
+            <p id="lege-samenvatting" class="empty-summary">Vul je kosten in en kies <strong>Bereken vergoeding</strong>. Hier verschijnt de opbouw.</p>
+            <dl id="opbouw" class="breakdown" hidden></dl>
+            <p id="resultaat-uitleg" class="result-note" hidden></p>
+            <div class="receipt-total">
+              <span>Per declaratie</span>
+              <output id="totaal" for="categorie kilometers bedrag" aria-live="off">—</output>
+            </div>
+            <div id="declareer-actie" class="receipt-action" hidden>
+              <button id="declareer-bedrag" type="button" class="button button-secondary">Declareer dit bedrag</button>
+            </div>
+            <div class="receipt-footer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+              <p>Alleen een berekening.<br><strong>Je dient hiermee niets in.</strong></p>
+            </div>
+          </aside>
+        </div>
+        <p class="practice-note">Dit is een oefenapp. Controleer de uitkomst; er worden geen betalingen gedaan.</p>
+        <p id="berekening-status" class="sr-only" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="indienen-panel" role="tabpanel" aria-labelledby="indienen-tab" tabindex="0" hidden>
+        <div class="page-heading">
+          <h1>Declaratie indienen</h1>
+          <p>Vul je kosten en gegevens in. Je controleert eerst het bedrag en dient daarna de declaratie in.</p>
+        </div>
+
+        <div class="calculation-layout">
+          <section class="form-sheet" aria-label="Je declaratie">
+            <form id="declaratie-form" novalidate autocomplete="off">
+              <fieldset class="field-group" disabled>
+                <legend>De kosten</legend>
+                <div class="field-row">
+                  <label for="declaratie-categorie">Kostensoort</label>
+                  <div class="field-body">
+                    <select id="declaratie-categorie" name="categorie" aria-describedby="declaratie-categorie-help declaratie-categorie-error">
+                      <option value="">Categorieën laden...</option>
+                    </select>
+                    <p id="declaratie-categorie-help" class="field-help">De regels worden opgehaald uit de lokale app.</p>
+                    <p id="declaratie-categorie-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+                <div id="declaratie-kilometers-rij" class="field-row">
+                  <label for="declaratie-kilometers">Gereden afstand</label>
+                  <div class="field-body">
+                    <div class="input-wrap">
+                      <input id="declaratie-kilometers" name="kilometers" type="number" min="1" step="1" inputmode="numeric" placeholder="Bijvoorbeeld 40" required aria-describedby="declaratie-kilometers-help declaratie-kilometers-error">
+                      <span class="input-unit" aria-hidden="true">km</span>
+                    </div>
+                    <p id="declaratie-kilometers-help" class="field-help">Vul het totale aantal hele kilometers in.</p>
+                    <p id="declaratie-kilometers-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+                <div id="declaratie-bedrag-rij" class="field-row" hidden>
+                  <label for="declaratie-bedrag">Betaald bedrag</label>
+                  <div class="field-body">
+                    <div class="input-wrap">
+                      <span class="input-prefix" aria-hidden="true">€</span>
+                      <input id="declaratie-bedrag" name="bedrag" type="text" inputmode="decimal" placeholder="Bijvoorbeeld 1234,50" disabled aria-describedby="declaratie-bedrag-help declaratie-bedrag-error">
+                    </div>
+                    <p id="declaratie-bedrag-help" class="field-help">Gebruik maximaal twee decimalen, zonder duizendtalscheiding.</p>
+                    <p id="declaratie-bedrag-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="field-group" disabled>
+                <legend>Over de declaratie</legend>
+                <div class="field-row">
+                  <label for="personeelsnummer">Personeelsnummer</label>
+                  <div class="field-body">
+                    <div class="input-wrap">
+                      <input id="personeelsnummer" name="personeelsnummer" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="P-123456" required aria-describedby="personeelsnummer-help personeelsnummer-error">
+                    </div>
+                    <p id="personeelsnummer-help" class="field-help">Een P, een streepje en 6 cijfers.</p>
+                    <p id="personeelsnummer-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <label for="omschrijving">Omschrijving</label>
+                  <div class="field-body">
+                    <div class="input-wrap">
+                      <textarea id="omschrijving" name="omschrijving" rows="3" placeholder="Bijvoorbeeld: treinreis naar de klant in Utrecht" required aria-describedby="omschrijving-help omschrijving-error"></textarea>
+                    </div>
+                    <p id="omschrijving-help" class="field-help">Waarvoor maakte je de kosten? Minimaal 10 tekens.</p>
+                    <p id="omschrijving-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <span class="row-label">Bon</span>
+                  <div class="field-body">
+                    <label class="check" for="bon-aanwezig">
+                      <input id="bon-aanwezig" name="bon" type="checkbox" aria-describedby="bon-aanwezig-help">
+                      Ik heb een bon of factuur van deze kosten
+                    </label>
+                    <p id="bon-aanwezig-help" class="field-help">De bonregel wordt opgehaald uit de lokale app.</p>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="field-group" disabled>
+                <legend>Uitbetaling</legend>
+                <div class="field-row">
+                  <label for="iban">IBAN</label>
+                  <div class="field-body">
+                    <div class="input-wrap">
+                      <input id="iban" name="iban" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" required aria-describedby="iban-help iban-error">
+                    </div>
+                    <p id="iban-help" class="field-help">NL, 2 cijfers, 4 letters en 10 cijfers. Na het indienen wordt dit veld leeggemaakt.</p>
+                    <p id="iban-error" class="field-error" hidden></p>
+                  </div>
+                </div>
+              </fieldset>
+              <p id="declaratie-formulier-error" class="notice notice-error form-error" role="alert" hidden></p>
+            </form>
+          </section>
+
+          <aside id="declaratie-samenvatting" class="receipt" aria-labelledby="declaratie-samenvatting-titel" aria-busy="false">
+            <div class="receipt-heading"><h2 id="declaratie-samenvatting-titel" tabindex="-1">Jouw declaratie</h2><span id="declaratie-receipt-state" class="receipt-state">Nog niet gecontroleerd</span></div>
+            <p id="declaratie-lege-samenvatting" class="empty-summary">Vul alles in en kies <strong>Controleer declaratie</strong>. Hier zie je wat je declareert.</p>
+            <dl id="declaratie-opbouw" class="breakdown" hidden></dl>
+            <p id="declaratie-resultaat-uitleg" class="result-note" hidden></p>
+            <p id="declaratie-bon-uitleg" class="result-note" hidden></p>
+            <div class="receipt-total">
+              <span>Je declareert</span>
+              <output id="declaratie-totaal" aria-live="off">—</output>
+            </div>
+            <div id="declaratie-bevestiging" class="receipt-action" hidden>
+              <button id="bekijk-ingediend" type="button" class="button button-secondary">Bekijk ingediende declaraties</button>
+            </div>
+            <div class="receipt-footer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+              <p>Je IBAN is alleen voor de uitbetaling.<br><strong>Hij wordt nergens getoond.</strong></p>
+            </div>
+          </aside>
+        </div>
+        <p class="practice-note">Dit is een oefenapp. Declaraties staan alleen in het geheugen van de lokale server en er wordt niets uitbetaald.</p>
+        <p id="declaratie-status" class="sr-only" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="ingediend-panel" role="tabpanel" aria-labelledby="ingediend-tab" tabindex="0" hidden>
+        <div class="page-heading"><h1>Ingediende declaraties</h1><p>De declaraties die je in deze sessie hebt ingediend. Als je de pagina herlaadt, is deze lijst leeg.</p></div>
+        <div class="rules-sheet">
+          <div class="sheet-heading"><div><h2>In deze sessie</h2><p>De nieuwste staat bovenaan.</p></div></div>
+          <div id="geen-declaraties" class="empty-state">
+            <p>Je hebt in deze sessie nog niets ingediend.</p>
+            <button id="naar-indienen" type="button" class="button button-secondary">Nieuwe declaratie invullen</button>
+          </div>
+          <div id="ingediend-lijst" class="table-scroll" hidden>
+            <table>
+              <caption class="sr-only">Declaraties die je in deze sessie hebt ingediend, de nieuwste bovenaan</caption>
+              <thead><tr><th scope="col">Declaratienummer</th><th scope="col">Kostensoort</th><th scope="col">Omschrijving</th><th scope="col">Vergoeding</th><th scope="col">Status</th><th scope="col">Ingediend om</th></tr></thead>
+              <tbody id="ingediend-tabel"></tbody>
+            </table>
+          </div>
+          <p class="rules-note">Rekeningnummers worden hier niet getoond. Goedkeuren en uitbetalen gebeurt niet in deze oefenapp.</p>
+        </div>
+      </section>
+
+      <section id="regels-panel" role="tabpanel" aria-labelledby="regels-tab" tabindex="0" hidden>
+        <div class="page-heading"><h1>De vergoedingsregels</h1><p>De tarieven en grenzen uit je lokale app, overzichtelijk bij elkaar.</p></div>
+        <div class="rules-sheet">
+          <div class="sheet-heading"><div><h2>Wat wordt vergoed?</h2><p>Deze regels gelden per declaratie.</p></div></div>
+          <div class="table-scroll">
+            <table>
+              <caption class="sr-only">Tarieven en maxima per kostensoort</caption>
+              <thead><tr><th scope="col">Kostensoort</th><th scope="col">Vergoeding</th><th scope="col">Maximum</th></tr></thead>
+              <tbody id="regels-tabel"><tr><td colspan="3">Vergoedingsregels laden...</td></tr></tbody>
+            </table>
+          </div>
+          <p id="bon-regel" class="rules-note">De bonregel wordt opgehaald uit de lokale app.</p>
+          <p class="rules-note">Deze tabel gebruikt dezelfde tariefinstellingen als de berekening. Er staan geen aparte tarieven in de frontend.</p>
+        </div>
+        <p class="practice-note">Goedkeuren en uitbetalen maken geen deel uit van deze oefenapp.</p>
+      </section>
+    </main>
+
+    <div id="actiebalk" class="action-bar">
+      <div class="shell action-inner">
+        <p class="privacy-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-5 8-8 10-3-2-8-5-8-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>Je invoer wordt niet opgeslagen.</p>
+        <div class="actions">
+          <button id="wissen" type="button" class="button button-secondary" disabled>Opnieuw beginnen</button>
+          <button id="berekenen" type="submit" form="vergoeding-form" class="button button-primary" disabled>Bereken vergoeding</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="declaratie-actiebalk" class="action-bar" hidden>
+      <div class="shell action-inner">
+        <p class="privacy-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-5 8-8 10-3-2-8-5-8-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>Je IBAN wordt alleen voor de uitbetaling gebruikt.</p>
+        <div class="actions">
+          <button id="declaratie-wissen" type="button" class="button button-secondary" disabled>Opnieuw beginnen</button>
+          <button id="declaratie-verder" type="submit" form="declaratie-form" class="button button-primary" disabled>Controleer declaratie</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

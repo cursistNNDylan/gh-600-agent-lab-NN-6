@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"my-mcp-server-aab93ef0": {
+			"url": "https://api.githubcopilot.com/mcp/insiders",
+			"type": "http"
+		}
+	}
+}
