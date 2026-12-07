@@ -1,0 +1,127 @@
+# Twee agents beoordelen een pull request parallel: reviewer en security-auditor.
+# Start: zet het label "agent-review" op een PR, of start hem handmatig met een PR-nummer.
+# Nodig: repository secret COPILOT_PAT = fine-grained PAT met de permissie "Copilot Requests".
+name: Agent review
+
+on:
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Nummer van de pull request
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+# Per PR maximaal één review tegelijk; een nieuwe push breekt de oude review af.
+concurrency:
+  group: agent-review-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+env:
+  PR: ${{ github.event.pull_request.number || inputs.pr }}
+  BASE: ${{ github.event.pull_request.base.ref || 'main' }}
+
+jobs:
+  review:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'agent-review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # één agent die faalt, breekt de andere niet af
+      matrix:
+        agent: [reviewer, security-auditor]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/head', inputs.pr) || '' }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Copilot CLI installeren
+        run: npm install -g @github/copilot
+
+      - name: Token controleren
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
+        run: |
+          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
+            echo "::error::Secret COPILOT_PAT ontbreekt. Zie lab 5, stap 2."
+            exit 1
+          fi
+
+      # De review-agents hebben alleen read en search, dus geen shell. Daarom zet
+      # de workflow de diff vooraf klaar in een bestand dat de agent kan lezen.
+      - name: Diff klaarzetten
+        run: git diff "origin/${BASE}...HEAD" > pr.diff
+
+      - name: ${{ matrix.agent }} laten beoordelen
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
+        run: |
+          copilot --agent ${{ matrix.agent }} \
+            --silent \
+            --no-ask-user \
+            --deny-tool='shell' \
+            --deny-tool='write' \
+            -p "Beoordeel pull request #${PR}. De wijzigingen staan in het bestand pr.diff. Lees ook de gewijzigde bestanden zelf en het gekoppelde plan in docs/plannen/ als dat er is. Antwoord alleen in het formaat uit je instructies." \
+            > "${{ matrix.agent }}.md"
+
+      - name: Resultaat bewaren als artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-${{ matrix.agent }}
+          path: ${{ matrix.agent }}.md
+          if-no-files-found: error
+          retention-days: 14
+
+  consolidate:
+    needs: review
+    # Ook een comment als één agent faalt; niet als de review is overgeslagen.
+    if: ${{ !cancelled() && needs.review.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Reviews ophalen
+        uses: actions/download-artifact@v4
+        continue-on-error: true # geen enkele review gelukt? Dan meldt de volgende stap dat.
+        with:
+          pattern: review-*
+          merge-multiple: true
+
+      - name: Samenvatting op de PR en in de run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_RESULT: ${{ needs.review.result }}
+        run: |
+          {
+            echo "# Agent review voor #${PR}"
+            echo
+            echo "_Gegenereerd door de workflow [Agent review](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Een mens beslist over de merge._"
+            echo
+            if [ "$REVIEW_RESULT" != "success" ]; then
+              echo "> **Onvolledig:** niet elke agent leverde een review. Dit is geen volledige review."
+              echo
+            fi
+            cat reviewer.md 2>/dev/null || echo "_reviewer: geen uitvoer, zie de run._"
+            echo
+            cat security-auditor.md 2>/dev/null || echo "_security-auditor: geen uitvoer, zie de run._"
+          } > samenvatting.md
+          cat samenvatting.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file samenvatting.md
+
+      # Een gedeeltelijke review ziet er in een comment net zo uit als een volledige.
+      # Daarom wordt de check rood als niet elke agent een review leverde (lab 5, stap 4).
+      - name: Onvolledige review laten falen
+        if: needs.review.result != 'success'
+        run: |
+          echo "::error::Niet elke agent leverde een review (resultaat: ${{ needs.review.result }})."
+          exit 1

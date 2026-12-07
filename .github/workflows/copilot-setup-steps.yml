@@ -1,0 +1,34 @@
+name: "Copilot Setup Steps"
+
+# Draait automatisch als je dit bestand wijzigt, zodat je kunt zien of de setup werkt.
+# De cloud agent gebruikt het bestand alleen als het op de standaardbranch (main) staat.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+jobs:
+  # De job MOET copilot-setup-steps heten, anders pikt Copilot hem niet op.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Code ophalen
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 installeren
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: jq controleren (nodig voor de hooks)
+        run: jq --version
+
+      - name: Rooktest, zodat de agent met een groene basis begint
+        run: npm run check
