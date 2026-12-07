@@ -51,6 +51,34 @@ Issue (user story)
 
 > In de code zitten bewust een paar fouten. Ze zijn het werk voor je agents. Niet vooraf repareren!
 
+## Lab 5: meerdere agents
+
+De [story-orchestrator](.github/agents/story-orchestrator.agent.md) verdeelt het werk over planner, implementer en reviewer. Bij securitywerk of wijzigingen in de declaratie-API doet ook de [security-auditor](.github/agents/security-auditor.agent.md) mee. De orchestrator schrijft zelf niets en bewaart de bestaande menselijke plangoedkeuring: zonder goedgekeurd plan stopt hij na de plan-PR. De review-agents hebben alleen `read` en `search`, geen schrijftools.
+
+De workflow [Agent review](.github/workflows/agent-review.yml) laat reviewer en security-auditor parallel werken. Alleen de aparte job `consolidate`, zonder AI, mag een comment op de PR plaatsen. Een ontbrekende of lege review levert een waarschuwing en een rode eindcheck op, ook als het downloaden van artifacts mislukt. Een groene run bewijst dat beide reviews zijn ontvangen, niet dat de bevindingen zijn opgelost.
+
+Voor de eerste run:
+
+1. Laat een mens de Lab 5-PR beoordelen en mergen. Handmatig starten via `workflow_dispatch` kan zodra de workflow op de standaardbranch staat.
+2. Maak zelf een kort geldig fine-grained PAT met alleen de accountpermissie **Copilot Requests**. Bewaar dit uitsluitend als repositorysecret **COPILOT_PAT** via **Settings > Secrets and variables > Actions**. Zet het token nooit in code, comments of chat.
+3. Maak het label **agent-review** aan. Werk een oudere PR-branch eerst bij met `main`, zodat ook bij een handmatige checkout beide agentprofielen aanwezig zijn.
+4. Zet het label op de te beoordelen PR, of start **Actions > Agent review > Run workflow** met het PR-nummer. Elke run gebruikt Copilot-requests.
+5. Controleer twee parallelle reviewjobs, de artifacts `review-reviewer` en `review-security-auditor` (14 dagen bewaard), en daarna een comment van `consolidate`.
+
+Voor de foutproef uit het lab: verander op een oefenbranch tijdelijk het uploadpad in het niet-bestaande `review.md`. Controleer in Actions dat de reviewjobs falen, het comment expliciet onvolledig meldt en ook `consolidate` rood is. Herstel daarna het pad en controleer opnieuw. Een lokale shelltest vervangt deze Actions-proef niet.
+
+Zowel [CI](.github/workflows/ci.yml) als Agent review breekt verouderde runs voor dezelfde PR af met `concurrency`. Agents keuren nooit zelf een PR goed en mergen niet; de menselijke review blijft nodig.
+
+## Frontend-design-skill
+
+De projectskill [frontend-design](.github/skills/frontend-design/SKILL.md) helpt bij visueel ontwerp, typografie en toegankelijke interfaces. Copilot ontdekt deze in `.github/skills/`. Vraag bijvoorbeeld:
+
+> Gebruik de frontend-design-skill om een ontwerpvoorstel voor de declaratiedesk te maken. Wijzig nog geen code.
+
+De skill en licentie zijn ongewijzigd overgenomen uit [anthropics/skills, commit c82f95b](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design). Voor deze externe skill geldt de meegeleverde [Apache-2.0-licentie](.github/skills/frontend-design/LICENSE.txt).
+
+Er zijn geen npm-packages nodig. De [repository-instructies](.github/copilot-instructions.md) blijven gelden, waaronder de dependencyvrije app en menselijke goedkeuring waar vereist.
+
 ## Referentie-oplossing
 
 De branch `oplossing` bevat het complete eindproduct. Gebruik hem om bij te komen als je achterloopt, of om je eigen werk te vergelijken.

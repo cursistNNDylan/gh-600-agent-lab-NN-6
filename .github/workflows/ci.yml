@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# Agents pushen vaak meerdere commits achter elkaar naar dezelfde PR-branch.
+# Alleen de laatste run telt: oudere runs voor dezelfde branch worden afgebroken.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
