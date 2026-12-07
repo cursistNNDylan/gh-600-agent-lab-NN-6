@@ -45,7 +45,9 @@ jobs:
           node-version: 22
 
       - name: Copilot CLI installeren
-        run: npm install -g @github/copilot
+        run: |
+          npm_config_ignore_scripts=false npm install -g --include=optional @github/copilot
+          copilot --version
 
       - name: Token controleren
         env:
