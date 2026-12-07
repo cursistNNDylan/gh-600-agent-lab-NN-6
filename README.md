@@ -51,6 +51,16 @@ Issue (user story)
 
 > In de code zitten bewust een paar fouten. Ze zijn het werk voor je agents. Niet vooraf repareren!
 
+## Frontend-design-skill
+
+De projectskill [frontend-design](.github/skills/frontend-design/SKILL.md) helpt bij visueel ontwerp, typografie en toegankelijke interfaces. Copilot ontdekt deze in `.github/skills/`. Vraag bijvoorbeeld:
+
+> Gebruik de frontend-design-skill om een ontwerpvoorstel voor de declaratiedesk te maken. Wijzig nog geen code.
+
+De skill en licentie zijn ongewijzigd overgenomen uit [anthropics/skills, commit c82f95b](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design). Voor deze externe skill geldt de meegeleverde [Apache-2.0-licentie](.github/skills/frontend-design/LICENSE.txt).
+
+Er zijn geen npm-packages nodig. De [repository-instructies](.github/copilot-instructions.md) blijven gelden, waaronder de dependencyvrije app en menselijke goedkeuring waar vereist.
+
 ## Referentie-oplossing
 
 De branch `oplossing` bevat het complete eindproduct. Gebruik hem om bij te komen als je achterloopt, of om je eigen werk te vergelijken.
