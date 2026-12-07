@@ -80,7 +80,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: review-${{ matrix.agent }}
-          path: review.md
+          path: ${{ matrix.agent }}.md
           if-no-files-found: error
           retention-days: 14
 
