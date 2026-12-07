@@ -1,0 +1,37 @@
+# Maakt de oefenissues uit docs/user-stories/ aan in jouw kopie van de repo.
+# Start hem één keer via Actions > "Oefenissues aanmaken" > Run workflow.
+name: Oefenissues aanmaken
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  issues:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Labels en issues aanmaken
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for label in bug user-story security incident; do
+            gh label create "$label" --force >/dev/null
+          done
+
+          for bestand in docs/user-stories/*.md; do
+            titel=$(sed -n 's/^titel: "\(.*\)"$/\1/p' "$bestand")
+            labels=$(sed -n 's/^labels: \(.*\)$/\1/p' "$bestand")
+            if gh issue list --state all --search "\"$titel\" in:title" --json title --jq '.[].title' | grep -Fxq "$titel"; then
+              echo "Bestaat al: $titel"
+              continue
+            fi
+            # Body = alles na de tweede '---'-regel
+            awk 'f>=2{print} /^---$/{f++}' "$bestand" > body.md
+            gh issue create --title "$titel" --label "$labels" --body-file body.md
+            echo "Aangemaakt: $titel"
+          done
